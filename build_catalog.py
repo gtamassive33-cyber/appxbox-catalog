@@ -60,7 +60,7 @@ def main():
     entries += [x for x in old if x["item"]["url"] not in have
                 and x["item"]["url"].startswith(tuple(skipped)) and x["group"].find("Phone") < 0]
     write(entries)
-    todo = [x for x in entries if x.get("info", {}).get("x") != 2]
+    todo = [x for x in entries if x.get("info", {}).get("x") != 3]
     for number, x in enumerate(todo, 1):
         if time.time() > DEADLINE:
             print("Out of time; the rest will be done next run.")
@@ -68,8 +68,9 @@ def main():
         url = x["item"]["url"]
         try:
             info = m.read_package(url)
-            if "i" in info:
-                info["i"] = RAW + info["i"]
+            for key in ("i", "s"):
+                if key in info:
+                    info[key] = RAW + info[key]
             x["info"] = info
             result = "ok"
         except m.NoRanges:
