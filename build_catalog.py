@@ -29,7 +29,7 @@ def walk():
             url = urljoin(folder, html.unescape(link[2]).replace(" ", "%20"))
             name = plain(link[3]).rstrip("/")
             if url.endswith("/"):
-                if url.startswith(m.HOME) and url not in seen:
+                if url.startswith(m.HOME) and url not in seen and "Windows Phone" not in name:
                     seen.add(url)
                     queue.append((url, group or name))
             elif m.PACKAGE.search(url):
@@ -58,9 +58,9 @@ def main():
     # Keep what we had for folders that failed today.
     have = {x["item"]["url"] for x in entries}
     entries += [x for x in old if x["item"]["url"] not in have
-                and x["item"]["url"].startswith(tuple(skipped))]
+                and x["item"]["url"].startswith(tuple(skipped)) and x["group"].find("Phone") < 0]
     write(entries)
-    todo = [x for x in entries if "info" not in x]
+    todo = [x for x in entries if x.get("info", {}).get("x") != 2]
     for number, x in enumerate(todo, 1):
         if time.time() > DEADLINE:
             print("Out of time; the rest will be done next run.")
