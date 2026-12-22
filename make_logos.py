@@ -101,9 +101,23 @@ def read_package(url):
     for z in zips:
         if "AppxManifest.xml" not in z.namelist():
             continue
-        entry, logo = {}, None
+        entry, logo = {"x": 2}, None  # x: which details were collected
         for node in ET.fromstring(z.read("AppxManifest.xml")).iter():
             tag = node.tag.split("}")[-1]
+            text = (node.text or "").strip()
+            if text and not text.startswith("ms-resource:"):
+                if tag == "PublisherDisplayName":
+                    entry["p"] = text
+                if tag == "Description":
+                    entry["d"] = text
+            if tag == "Identity":
+                entry["v"] = node.get("Version", "")
+                entry["a"] = node.get("ProcessorArchitecture", "neutral")
+            if tag in ("Capability", "DeviceCapability"):
+                entry.setdefault("perms", []).append(node.get("Name", ""))
+            about = node.get("Description", "")
+            if tag == "VisualElements" and about and not about.startswith("ms-resource:"):
+                entry["d"] = about
             if tag == "DisplayName" and node.text and not node.text.startswith("ms-resource:"):
                 entry["n"] = node.text
             if tag == "VisualElements" and logo is None:
@@ -120,7 +134,7 @@ def read_package(url):
             with open(os.path.join(APP, entry["i"]), "wb") as f:
                 f.write(data)
         return entry
-    return {}
+    return {"x": 2}
 
 def crawl(limit=None, done=()):
     queue, seen, found = [HOME], {HOME}, []
