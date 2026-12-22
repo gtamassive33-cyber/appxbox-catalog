@@ -101,7 +101,7 @@ def read_package(url):
     for z in zips:
         if "AppxManifest.xml" not in z.namelist():
             continue
-        entry, logo = {"x": 2}, None  # x: which details were collected
+        entry, logo, wide = {"x": 3}, None, None  # x: which details were collected
         for node in ET.fromstring(z.read("AppxManifest.xml")).iter():
             tag = node.tag.split("}")[-1]
             text = (node.text or "").strip()
@@ -110,6 +110,11 @@ def read_package(url):
                     entry["p"] = text
                 if tag == "Description":
                     entry["d"] = text
+            if tag == "DefaultTile":
+                wide = wide or node.get("Wide310x150Logo") or node.get("WideLogo")
+            if tag == "SplashScreen" and node.get("Image"):
+                wide = node.get("Image")  # the largest artwork a package normally has
+                entry["sc"] = node.get("BackgroundColor", "")
             if tag == "Identity":
                 entry["v"] = node.get("Version", "")
                 entry["a"] = node.get("ProcessorArchitecture", "neutral")
@@ -133,8 +138,13 @@ def read_package(url):
             entry["i"] = "icons/" + hashlib.md5(url.encode()).hexdigest() + ".png"
             with open(os.path.join(APP, entry["i"]), "wb") as f:
                 f.write(data)
+        art = find_logo(zips, wide) if wide else None
+        if art:
+            entry["s"] = "icons/" + hashlib.md5(url.encode()).hexdigest() + "_wide.png"
+            with open(os.path.join(APP, entry["s"]), "wb") as f:
+                f.write(art)
         return entry
-    return {"x": 2}
+    return {"x": 3}
 
 def crawl(limit=None, done=()):
     queue, seen, found = [HOME], {HOME}, []
